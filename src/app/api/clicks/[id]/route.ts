@@ -1,9 +1,8 @@
 import { NextResponse } from "next/server";
 import { profile } from "@/data/profile";
-import { getMongoClient } from "@/lib/mongodb";
+import { getClicksCollection } from "@/lib/clicks";
 
-type ClickDoc = { _id: string; count: number };
-
+/** 링크의 클릭 수를 1 늘리고, 늘어난 값을 돌려줍니다. */
 export async function POST(
   _request: Request,
   { params }: { params: Promise<{ id: string }> },
@@ -13,21 +12,14 @@ export async function POST(
     return NextResponse.json({ error: "없는 링크입니다." }, { status: 404 });
   }
 
-  const uri = process.env.MONGODB_URI;
-  if (!uri) {
-    return NextResponse.json(
-      { error: "MONGODB_URI가 설정되지 않았습니다." },
-      { status: 503 },
-    );
-  }
-
   try {
-    const client = await getMongoClient(uri);
-    await client
-      .db("linktree")
-      .collection<ClickDoc>("clicks")
-      .updateOne({ _id: id }, { $inc: { count: 1 } }, { upsert: true });
-    return new NextResponse(null, { status: 204 });
+    const clicks = await getClicksCollection();
+    const doc = await clicks.findOneAndUpdate(
+      { _id: id },
+      { $inc: { count: 1 } },
+      { upsert: true, returnDocument: "after" },
+    );
+    return NextResponse.json({ count: doc?.count ?? 0 });
   } catch (error) {
     console.error("클릭 수 저장 실패:", error);
     return NextResponse.json(
