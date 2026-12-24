@@ -15,6 +15,8 @@ export default function ProfileHeader({ name, bio, image }: Props) {
             sizes="144px"
             className="object-cover"
             priority
+            // 외부 SVG는 Next.js 이미지 최적화 대상이 아니므로 원본을 그대로 씁니다.
+            unoptimized={image.startsWith("http")}
           />
         ) : (
           <Sprout />
